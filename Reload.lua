@@ -1,3 +1,4 @@
+--Reload.lua
 local env = (getgenv and getgenv()) or _G
 
 assert(type(loadstring) == "function", "loadstring is required")
@@ -252,14 +253,12 @@ local ok, result = xpcall(function()
     if type(writefile) == "function" then
         local writeOK = pcall(function()
 
-            writefile(RUNTIME_BACKUP, runtimeSource)
+            --writefile(RUNTIME_BACKUP, runtimeSource)
+            --local reloadSource = game:HttpGet("https://raw.githubusercontent.com/dewd3390/Resource/refs/heads/main/Reload.lua")
+            --assert(type(reloadSource) == "string" and #reloadSource > 0,"[Resonance] Failed to download Reload.lua")
 
-            writefile(RELOAD_PATH, reloadSource)
-
-            assert(
-                readNonEmptyFile(RELOAD_PATH),
-                "Reload Loader verification failed"
-            )
+           -- writefile(RELOAD_PATH, reloadSource)
+            --assert(readNonEmptyFile(RELOAD_PATH),)
         end)
 
         reloadEnabled = writeOK
