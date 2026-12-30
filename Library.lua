@@ -10083,42 +10083,9 @@ do
             DependencyBoxes = {}
         }
 
-        -- Coalesce layout changes into one deferred resize. The parent Groupbox
-        -- already listens to its own UIListLayout.AbsoluteContentSize signal, so
-        -- calling Groupbox:Resize() here would cause redundant nested layout work.
-        local function QueueResize()
-            if Depbox.Destroyed or Depbox.ResizePending then
-                return
-            end
-
-            Depbox.ResizePending = true
-            task.defer(function()
-                Depbox.ResizePending = false
-
-                if Depbox.Destroyed or not DepboxContainer.Parent then
-                    return
-                end
-
-                Depbox:Resize()
-            end)
-        end
-
         function Depbox:Resize()
-            if self.Destroyed or not DepboxContainer.Parent then
-                return
-            end
-
-            local scale = Library.DPIScale
-            if type(scale) ~= "number" or scale <= 0 then
-                scale = 1
-            end
-
-            local targetHeight = DepboxList.AbsoluteContentSize.Y / scale
-            local targetSize = UDim2.new(1, 0, 0, targetHeight)
-
-            if DepboxContainer.Size ~= targetSize then
-                DepboxContainer.Size = targetSize
-            end
+            DepboxContainer.Size = UDim2.new(1, 0, 0, DepboxList.AbsoluteContentSize.Y / Library.DPIScale)
+            Groupbox:Resize()
         end
 
         function Depbox:Update(CancelSearch)
@@ -10156,16 +10123,20 @@ do
             Depbox.Visible = true
             DepboxContainer.Visible = true
             if not Library.Searching then
-                QueueResize()
+                task.defer(function()
+                    Depbox:Resize()
+                end)
             elseif not CancelSearch then
                 Library:UpdateSearch(Library.SearchText)
             end
         end
 
         table.insert(Depbox.Connections, DepboxList:GetPropertyChangedSignal("AbsoluteContentSize"):Connect(function()
-            if Depbox.Visible then
-                QueueResize()
+            if not Depbox.Visible then
+                return
             end
+
+            Depbox:Resize()
         end))
 
         function Depbox:SetupDependencies(Dependencies)
@@ -10180,9 +10151,7 @@ do
         end
 
         table.insert(Depbox.Connections, DepboxContainer:GetPropertyChangedSignal("Visible"):Connect(function()
-            if Depbox.Visible then
-                QueueResize()
-            end
+            Depbox:Resize()
         end))
 
         setmetatable(Depbox, BaseGroupbox)
