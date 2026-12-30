@@ -1,4 +1,5 @@
---Reload.lua
+
+-- Reload.lua
 local env = (getgenv and getgenv()) or _G
 
 assert(type(loadstring) == "function", "loadstring is required")
@@ -12,10 +13,12 @@ end
 env.ResonanceStarting = true
 
 local ROOT_DIR = "ProjectResonance210"
-local RUNTIME_PATH = ROOT_DIR .. "/main/ResonanceRuntimeSrc.lua"
 
-local RELOAD_PATH = "Resonance210_Obsidian_Reload.luau"
-local RUNTIME_BACKUP = "Resonance210_Obsidian_Runtime.luau"
+local RUNTIME_BACKUP =
+    ROOT_DIR .. "/main/Resonance210_Obsidian_Runtime.luau"
+
+local RELOAD_PATH =
+    ROOT_DIR .. "/main/Resonance210_Obsidian_Reload.luau"
 
 local modulePaths = {
     Interface = ROOT_DIR .. "/main/Library.lua",
@@ -117,7 +120,10 @@ local function restoreModuleFile(name, path)
 
     local verified = readNonEmptyFile(path)
 
-    assert(verified, "Restored file verification failed: " .. path)
+    assert(
+        verified == source,
+        "Restored file verification failed: " .. path
+    )
 
     return verified
 end
@@ -236,10 +242,11 @@ end
 
 local ok, result = xpcall(function()
 
-    -- 1. Validate Runtime
+    -- 1. Validate Runtime Backup
     local runtimeSource = assert(
-        readNonEmptyFile(RUNTIME_PATH),
-        "[Resonance] Missing or empty runtime: " .. RUNTIME_PATH
+        readNonEmptyFile(RUNTIME_BACKUP),
+        "[Resonance] Missing or empty runtime backup: "
+            .. RUNTIME_BACKUP
     )
 
     -- 2. Preload Modules
@@ -247,24 +254,7 @@ local ok, result = xpcall(function()
         preloadedSources[name] = loadModuleSource(name, path)
     end
 
-    -- 3. Generate Reload Loader
-    local reloadEnabled = false
-
-    if type(writefile) == "function" then
-        local writeOK = pcall(function()
-
-            --writefile(RUNTIME_BACKUP, runtimeSource)
-            --local reloadSource = game:HttpGet("https://raw.githubusercontent.com/dewd3390/Resource/refs/heads/main/Reload.lua")
-            --assert(type(reloadSource) == "string" and #reloadSource > 0,"[Resonance] Failed to download Reload.lua")
-
-           -- writefile(RELOAD_PATH, reloadSource)
-            --assert(readNonEmptyFile(RELOAD_PATH),)
-        end)
-
-        reloadEnabled = writeOK
-    end
-
-    -- 4. Compile Runtime
+    -- 3. Compile Runtime
     local chunk, err = loadstring(
         runtimeSource,
         "@Resonance/v2.10"
@@ -272,18 +262,18 @@ local ok, result = xpcall(function()
 
     assert(chunk, err)
 
-    print("[Resonance] Initializing v2.10")
+    print("[Resonance] Reloading v2.10")
 
-    -- 5. Execute Runtime
+    -- 4. Execute Runtime
     return chunk(
         requireModule,
-        reloadEnabled and RELOAD_PATH or nil,
+        RELOAD_PATH,
         registerCleanup
     )
 
 end, traceback)
 
--- 6. Finalize
+-- 5. Finalize
 env.ResonanceStarting = false
 
 if not ok then
@@ -293,7 +283,7 @@ if not ok then
 
     env.ResonanceRunning = false
 
-    warn("[Resonance] Initialization failed: " .. tostring(result))
+    warn("[Resonance] Reload failed: " .. tostring(result))
 
     return nil
 end
